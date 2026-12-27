@@ -3831,7 +3831,8 @@ KMT → 大房の「📥 受信トレイ」に案件依頼を直接入れる仕�
 
 - 公開キーで読める表 132／154・消せる表 125（2026/12/25）。分け方は4つ
   - A 社内の画面だけ（約100）＝ 入館証（`x-kmt-token`）が無いと読めないポリシーにする。**全員が入館証を持つまで待つ**（そう決めた）
-    - ⚠️ `kmt_session_user` は last_used_at を UPDATE するので、GET（読むだけの取引）のポリシーでは使えない＝ 読むだけで確かめる別の関数を作ってから
+    - ✅ **読むだけで確かめる関数＝ `_kmt_req_ok()`（2026/12/27 に作った・まだどの表にも付けていない）**＝ ヘッダーの入館証が有効で、ユーザーが有効なら true（last_used_at を書かない＝ GET のポリシーで使える）。表を閉じるときは `using (public._kmt_req_ok())` のポリシーにする
+    - 🎫 **ログインしているのに入館証が無い人は、開いたとき・開いたままの画面で一度ログインし直してもらう＝ 判定は `_kmtTokenMissing()` の1箇所**（言い方は `KMT_TOKEN_MISSING_MSG`）。2026/12/27 時点で有効なユーザー32名のうち入館証があるのは11名（入館証ができる前・古い画面でログインしたままの人がいた）
   - B ログインなしの外部ページ（`#candform` / `#regsign` / `#yoryoext` / `#jobform` / `#hearing`）＝ リンクの token で確かめる SECURITY DEFINER の関数に移してから閉じる
     - ✍️ `#regsign` は移した（2026/12/25）＝ 読むのは `reg_sign_open(p_token)`（見せてよい列だけ）／書くのは `reg_sign_submit(p_token, p_signature)`（画像だけ・一度だけ）。画面は `openRegSignByToken` / `regSignSubmit`（`_pinRpc`）。表はまだ閉じていない
     - 🌐 `#yoryoext` は移した（2026/12/25）＝ `yoryo_ext_open(p_token, p_taker_id)`（リンク・受験者〈そのリンクの人だけ〉・版・自分の受験の記録。最後に見た時刻もここで残す）／`yoryo_ext_register`（受験者の登録）／`yoryo_ext_pdf`（本文のPDF）。画面は `openYoryoExtByToken` / `yoryoExtRegister` / `_yoryoExtStart` / `_yoryoLoadAttempts` / `_yoryoGetPdf` の `_yoryoExt` の分岐。試験そのもの（start / submit）は前から関数
