@@ -3845,6 +3845,15 @@ KMT → 大房の「📥 受信トレイ」に案件依頼を直接入れる仕�
   - C 外のシステム（GAS＝ mail_inbox・workers ／ WordPress＝ candidates・job_progress・hp_* ／ 案シス ansys.gyosei-cambo.com＝ chat_rooms・chat_messages・workers）＝ 持ち主と相談してから
   - D Realtime（チャット）＝ 表を閉じると止まるので A と一緒に見直す
 
+### 🛡 XSS対策（2026/12/27）
+
+- **`esc()` は `"` も `&quot;` にする**＝ `title="${esc(x)}"` `value="…"` から抜け出せない。⚠️ **`'` は変えない**（`esc(x).replace(/'/g,"\\'")` と書いてある onclick があるため）
+- onclick の `'…'` の中に人の名前などを入れるときは **`jsq(x)`**（JS の文字列 → HTML の属性の順に守る）。新しく書くところはこれを使う
+- 🧹 **保存してある書式つきの文（列名が `html` か `〜_html`）は読み込んだときに `_safeHtml()` が危ない部品を外す＝ 通すのは `_sbSanitizeRows()` の1箇所だけ**（`_sbFetchOne` / `sbFetchPage` の返り）。外すもの＝ script・iframe・object・embed・form などの要素／`on◯◯` の属性／`javascript:` などのリンク（画像の `data:image` は残す）
+  - ⚠️ **書式つきの文を新しい列に持つときは、列名を `〜_html` にすること**（そうしないと読み込みで掃除されない）
+  - ⚠️ `sbFetch` を通さずに `fetch` で直に読む書式つきの文は、出す前に自分で `_safeHtml()` を通す
+- 残り＝ テンプレートの中で `esc()` を通していない `${x.name}` などの文字（1,000か所以上）＝ 外から入る欄（候補者・応募・チャット）から順に直す
+
 ### 📣 必ず読んでもらうお知らせ（全員・確認を押すまで先へ進めない）
 
 - **中身は `MUST_READ_NOTICES` の1箇所だけ**（`key`／`ver`＝文を借りる WHATS_NEW の版／`until`＝出す最後の日／`title`／`lead`）。文は WHATS_NEW の同じ版の items をそのまま出す（2つ持たない）
