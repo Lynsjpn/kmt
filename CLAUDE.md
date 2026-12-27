@@ -146,6 +146,7 @@ UI変更やロジック変更のときは実際に描画して確かめる。
 - **入れ物（`#sysHealthBody` / `#auditArchiveBody`）はこの画面の1組だけ**（モーダルは使わない）。🔔のチップ・カードのボタン（`openSysHealth()` / `openAuditArchive()`）は
   **`_sysDataGo(sel)` の1箇所**を通ってこの画面へ移る（操作ログの控えは `#sysDataArchive` まで動かす）
 - アップデートの帯は出さない（`UPDATE_NO_BANNER_SCREENS`）。`WHATS_NEW` にも中身を書かない（管理者向け）
+- 🛡 **③ セキュリティ対策のまとめ（`#sysDataSec`）＝ 中身は `SEC_SUMMARY`（1件＝ 見出し・入れた日・何が変わったか・図・ユーザーがすること・管理者が気をつけること）と `SEC_TODO`（まだ残っていること）の1箇所だけ**。図は画像を埋めず `_secFlowSvg()` が箱と矢印で描く（色は `SEC_FLOW_COLOR`）。⚠️ **セキュリティの対策を足したら、ここにも1件足すこと**
 
 #### 🩺 システムの状態（管理者だけ ／ 上の🔔の `#sysHealthAlerts`）
 
