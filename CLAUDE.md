@@ -3865,6 +3865,12 @@ KMT → 大房の「📥 受信トレイ」に案件依頼を直接入れる仕�
 - ⚠️ **版を上げるときは URL と印を必ず一緒に直す**（片方だけだと読み込めず、Supabase なら画面がまるごと動かない）。印の作り方＝ npm の tarball を落として `openssl dgst -sha384 -binary <file> | openssl base64 -A`、そのあと jsDelivr から直接落とした中身でも同じ印になるか確かめる
 - ⚠️ **新しく外の部品を足すときも `CDN_LIBS` に入れて印を付ける**（cdnjs など別の配信元を直に書かない）
 
+### 🗑 公開キーで消せる表はアプリが消す表だけ（2026/12/28）
+
+- 公開キー（anon / authenticated）の DELETE は、アプリが削除に使う82の表だけに残した（43の表から外した。外した一覧は DB の `security_grant_backup_20261228`）。TRUNCATE / TRIGGER / REFERENCES は全部の表から外した
+- ⚠️ **新しく行を消す（DELETE）処理を作るときは、その表に anon の DELETE があるか確かめる**（無ければ `permission denied` で断られる。要るなら `grant delete on public.<表> to anon` を個別に書く）
+- 論理削除の表（`SB_SOFT_DELETE_TABLES`）はゴミ箱の完全削除で消すので、新しく足したら DELETE が付いているか確かめる
+
 ### 📣 必ず読んでもらうお知らせ（全員・確認を押すまで先へ進めない）
 
 - **中身は `MUST_READ_NOTICES` の1箇所だけ**（`key`／`ver`＝文を借りる WHATS_NEW の版／`until`＝出す最後の日／`title`／`lead`）。文は WHATS_NEW の同じ版の items をそのまま出す（2つ持たない）
