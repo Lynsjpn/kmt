@@ -3856,6 +3856,14 @@ KMT → 大房の「📥 受信トレイ」に案件依頼を直接入れる仕�
 - 🧪 **確かめ方＝ ためし文（`"q'<xss-probe>`）を全部の文字の列に入れたデータで各画面・詳細を開き、`xss-probe` の要素ができないかを見る**（2026/12/27 に全45画面＋人材・候補者・求人・要望の詳細で0件）。直したのは 所属機関の絞り込み（都道府県・担当）・申請記録の担当の絞り込み・onclick の中の名前（チームの名前・シフト管理・メンションの候補・社内チャットの相手など39か所を `jsq()` に）
 - ⚠️ **`_shiftEsc()` や `esc()` を onclick の `'…'` の中に使わない**（`'` が `&#39;` のまま中に入り、押したときに文字列が切れる）＝ `jsq()` を使う
 
+### 🔒 外から読む部品（CDN）は版を固定して中身の印を付ける（2026/12/28）
+
+- 外のサイトから読む部品は4つだけ＝ Supabase（head の `<script>`）／JSZip・pdf.js・pdf.js のワーカー（**`CDN_LIBS` の1箇所**）。どれも jsDelivr の npm の配布ファイルを**版を固定して**読み、`integrity`（sha384）と `crossorigin="anonymous"` を付ける＝ 配信元で中身がすり替えられたら、ブラウザが読み込みを止める
+  - 読むのは **`_cdnScript(key)`（script タグ）／`_cdnBlobUrl(key)`（ワーカー＝ fetch で中身を確かめてから blob の URL）の2つだけ**
+  - > ⚠️ 前は Supabase を `@2`（いつでも最新）で読んでいて、しかも最新版には `supabase.min.js` が無く、jsDelivr が自動で作ったファイルが届いていた（印を付けられない）。いまは `@2.121.0/dist/umd/supabase.js`
+- ⚠️ **版を上げるときは URL と印を必ず一緒に直す**（片方だけだと読み込めず、Supabase なら画面がまるごと動かない）。印の作り方＝ npm の tarball を落として `openssl dgst -sha384 -binary <file> | openssl base64 -A`、そのあと jsDelivr から直接落とした中身でも同じ印になるか確かめる
+- ⚠️ **新しく外の部品を足すときも `CDN_LIBS` に入れて印を付ける**（cdnjs など別の配信元を直に書かない）
+
 ### 📣 必ず読んでもらうお知らせ（全員・確認を押すまで先へ進めない）
 
 - **中身は `MUST_READ_NOTICES` の1箇所だけ**（`key`／`ver`＝文を借りる WHATS_NEW の版／`until`＝出す最後の日／`title`／`lead`）。文は WHATS_NEW の同じ版の items をそのまま出す（2つ持たない）
@@ -5263,7 +5271,7 @@ KMT → 大房の「📥 受信トレイ」に案件依頼を直接入れる仕�
     ⚠️ **kmt.html に埋めない**（重くなるため）。一意は `(form_no, kind)`＝`SB_UPSERT_KEYS` に入れてある＝入れ直すと上書き
   - 一覧は中身なしで読む（`loadZuijiFiles()`）。中身は開くときだけ1件引く（`zjOpenFile()`。Excel はダウンロード／記載例は新しいタブ。
     ⚠️ 記載例の窓は**先に開いてから**中身を待つ＝ポップアップを止められないように）
-  - **取り込みは管理者だけ**（`openZjImport()` → `requireAdmin()`）。zip のまま入れてよい＝ JSZip を `ZUIJI_JSZIP_URL`（cdnjs）からそのときだけ読む。
+  - **取り込みは管理者だけ**（`openZjImport()` → `requireAdmin()`）。zip のまま入れてよい＝ JSZip を `CDN_LIBS.jszip`（jsDelivr・版を固定・中身の印つき）からそのときだけ読む。
     zip の中のファイル名は Shift_JIS のことがあるので `_zjZipName()` で読む
   - **ファイル → 様式番号を見分けるのは `_zjDetectFile()` の1箇所だけ**＝ ① 入管庁のファイル名（数字）→ `ZUIJI_FILE_IDS`
     ② Excel の中の「参考様式第◯－◯号」（⚠️ ふりがな `<rPh>` を落としてから読む）③ どちらも無ければ画面で選ぶ（記載例のPDFはこれ）
@@ -5344,7 +5352,7 @@ KMT → 大房の「📥 受信トレイ」に案件依頼を直接入れる仕�
 - 章ごとに【要約】→【重要キーワード】→【この章の項目】→［📖 本文を読む］。**要約・キーワード（`kw`＝`{k, d}`）・項目は `YORYO_CHAPTERS` の1箇所だけ**。
   要約の文の中のキーワードは `_yoryoBold()` が太字にする（`kw` の `k` と同じ文字だけ）（令和８年８月版から書いた。版が変わったら見直すこと）
 - 🌐 **見出しの右の［入管HP（更新情報）］＝ 入管庁の更新情報（新着）のページを新しいタブで開くだけ。リンクは `ISA_NEWS_URL` の1箇所だけ**（自動の取り込みはまだしていない）
-- 📖 **本文は文字に起こさず、PDF のそのページを pdf.js（`YORYO_PDFJS`・cdnjs）で描く**＝ 表も原本どおり。描くのは `_yoryoRenderBody()`、章のページは `_yoryoChPages()`
+- 📖 **本文は文字に起こさず、PDF のそのページを pdf.js（`CDN_LIBS.pdfjs`・jsDelivr・版を固定・中身の印つき）で描く**＝ 表も原本どおり。描くのは `_yoryoRenderBody()`、章のページは `_yoryoChPages()`
   - PDF の実体は **`ops_manual_files`**（版 `ver` で一意・中身は `data_b64`）。⚠️ kmt.html に埋めない
   - **取り込みは管理者だけ**＝［📥 PDFを取り込む（管理者）］（`openYoryoImport()` → `yoryoImportRun()`）。
     版は表紙の「令和◯年◯月」、章のはじまりは各ページの先頭の「第◯章」から `_yoryoFindChapters()` が見つける（見つからなければ `YORYO_PAGES_DEF`）
