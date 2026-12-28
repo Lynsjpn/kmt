@@ -1597,7 +1597,7 @@ KMT → 大房の「📥 受信トレイ」に案件依頼を直接入れる仕�
   - `{action:'past_jobs', company_name | org_name, limit}` → `{ok, jobs:[{src_row, code, reception_date, progress, job_type, industry, expected_count, salary_type, salary_amount, location}]}`
   - `{action:'status', org_id | request_tokens:[…]}` → `{ok, requests:[{request_token, company_name, org_name, created_at, src_row, code, progress, stage, ready_at, recruit_at, missing, stalled}]}`（stage＝ waiting_form／need_info／preparing／recruiting／decided／stopped／closed／deleted）
   - ⚠️ 合言葉は kmt.html にもチャットにも書かない（Supabase の画面で入れる）
-- 社内＝ 求人管理の【アラート】に「大房から新しい依頼が届きました」（`_ofrIsNew()`）と「必須がそろってから `OFR_STALL_BIZ_DAYS`(3) 営業日たっても募集が始まっていない」（`_ofrStalled()`）。案件の画面の【求人進捗 情報】のいちばん上の枠は `ofrJobBoxHtml()`
+- 社内＝ 求人管理の【アラート】に「大房から新しい依頼が届きました」（`_ofrIsNew()`）と「必須がそろってから `OFR_STALL_BIZ_DAYS`(1) 営業日（2026/12/28 に3から1にした。DB の `_job_ofusa_status` の stalled も同じ数）たっても募集が始まっていない」（`_ofrStalled()`）。案件の画面の【求人進捗 情報】のいちばん上の枠は `ofrJobBoxHtml()`
   - ［担当を決めて募集を始める］＝ `ofrStartRecruit()`（GLT担当が空なら先にその欄へ・進捗を募集中にして recruit_at を書く・連絡文を出す）／［足りない項目を企業に聞く］＝ `ofrAskMissing()`（足りない項目と続きのリンクの文）
   - 大房への連絡文は **`OFR_NOTICE_KINDS` の1箇所だけ**（受付・募集開始・応募・面接日・内定・見送り）＝ `openOfrNotice()`［文章をコピー］。LINE・メールに貼る（自動では送らない）
   - 社内で直して必須がそろったら `ofrSyncReady()` が ready_at を入れる（`saveJobProgress` / `saveJobSheet` のあと）
