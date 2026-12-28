@@ -1584,6 +1584,26 @@ KMT → 大房の「📥 受信トレイ」に案件依頼を直接入れる仕�
   `linkStale`（`JOB_LINK_STALE_DAYS`=30日以上 未回答）。
   「✅ 確認済みにする」で `seen_at` が入り、アラートから消える
 
+### 🤝 大房 → KMT 人材紹介の依頼リンク（`job_sheet_links.kind`＝`OFR_KIND`＝'ofusa'・1依頼＝1本）
+
+- 流れ＝ 大房の担当が案シスの［KMTに人材紹介を依頼］→ 依頼リンク → 登録支援機関か企業が記入して送る → KMT の求人案件が1件できる（区分＝紹介＋申請案件・`kmt_flag=false`・`source`＝`OFR_SOURCE`（ofusa）・`ofusa_flag=true`）
+- **項目と必須は `OFR_FIELDS` の1箇所だけ**（画面・貼り付けの読み取り・足りない項目＝ `_ofrMissing()`・社内の枠が同じものを見る）。建設分野だけ聞くことは `OFR_CONSTRUCTION`。受付番号・受付日・有効期間は出さない
+  - 貼り付け［読み取って入れる］＝ `ofrReadPaste()`（AIではなく「項目：内容」の読み取り＝ `_jsSplitLine` ＋ `_ofrMatch()`。入っている欄は上書きしない）。入った欄は緑・空の必須は赤（`_ofrPaint()`）
+  - ［前の求人を使う］＝ 同じ会社の前の求人（DB の `_job_ofusa_past`＝ `_kmt_co_norm()` で会社名をくらべる）→ `job_ofusa_past_row`
+- リンクに入っているもの（`ofusa_meta`＝ org_id・org_name・company_id・company_name・ofusa_staff・base_job）は画面で書き替えない。送った内容と記録は求人案件の **`job_progress.ofusa_req`**（＋ link_token・submitted_at・answered_by・remarks・construction・nat_any・missing・ready_at＝必須がそろった日・recruit_at／recruit_by＝募集を始めた日）
+- DB の関数＝ `_job_ofusa_make`（作る・内部）／`job_ofusa_admin_create`（社内の画面から・入館証）／`job_form_open` の ofusa の分岐（`_job_ofusa_open`＝ 送ったあとは続きのリンクを返す）／`job_ofusa_submit`（1回だけ・続きのリンク kind='job' を作る）／`_job_ofusa_status`（案シス用）。営業日は `_kmt_biz_days_between()` / `_kmt_is_bizday()`（土日・年末年始・年間カレンダーの休み）
+- 🔑 **案シスの窓口＝ Edge Function `ofusa-kmt-window`**（verify_jwt なし・ヘッダー `x-kmt-secret` が Supabase の Secrets の `OFUSA_KMT_SECRET` と同じときだけ動く。未設定なら全部 `NOT_READY`）。`KMT_APP_URL`（無ければ GitHub Pages の kmt.html）で依頼リンクのURLを作る
+  - `{action:'create_request', org_id, org_name, company_id, company_name, ofusa_staff, base_job}` → `{ok, request_token, url}`
+  - `{action:'past_jobs', company_name | org_name, limit}` → `{ok, jobs:[{src_row, code, reception_date, progress, job_type, industry, expected_count, salary_type, salary_amount, location}]}`
+  - `{action:'status', org_id | request_tokens:[…]}` → `{ok, requests:[{request_token, company_name, org_name, created_at, src_row, code, progress, stage, ready_at, recruit_at, missing, stalled}]}`（stage＝ waiting_form／need_info／preparing／recruiting／decided／stopped／closed／deleted）
+  - ⚠️ 合言葉は kmt.html にもチャットにも書かない（Supabase の画面で入れる）
+- 社内＝ 求人管理の【アラート】に「大房から新しい依頼が届きました」（`_ofrIsNew()`）と「必須がそろってから `OFR_STALL_BIZ_DAYS`(3) 営業日たっても募集が始まっていない」（`_ofrStalled()`）。案件の画面の【求人進捗 情報】のいちばん上の枠は `ofrJobBoxHtml()`
+  - ［担当を決めて募集を始める］＝ `ofrStartRecruit()`（GLT担当が空なら先にその欄へ・進捗を募集中にして recruit_at を書く・連絡文を出す）／［足りない項目を企業に聞く］＝ `ofrAskMissing()`（足りない項目と続きのリンクの文）
+  - 大房への連絡文は **`OFR_NOTICE_KINDS` の1箇所だけ**（受付・募集開始・応募・面接日・内定・見送り）＝ `openOfrNotice()`［文章をコピー］。LINE・メールに貼る（自動では送らない）
+  - 社内で直して必須がそろったら `ofrSyncReady()` が ready_at を入れる（`saveJobProgress` / `saveJobSheet` のあと）
+  - 社内から試しにリンクを出す＝［求人票・求人登録リンク ▾］→［大房からの人材紹介の依頼リンク］（`openOfrIssue()`）
+- まだ作っていないもの＝ 面接日の調整の画面・内定の引き継ぎ（第3弾）／大房向け進捗ページ（job_share_links）への同じ表示
+
 ### 🤝 大房向け「KMT 求人進捗」（`#jobshare=<token>`・ログインなし・見るだけ）
 
 - O-Link の共有ページ（`share.html?token=…`）の逆向き＝ 大房側が KMT の紹介案件の進み具合を見るページ。入口は求人管理の［求人票・求人登録リンク ▾］の5番目（管理者だけ＝ `openJobShareLinks()`）
