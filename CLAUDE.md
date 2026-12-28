@@ -3827,7 +3827,7 @@ KMT → 大房の「📥 受信トレイ」に案件依頼を直接入れる仕�
 - 📊 **O-Link 案件進捗の共有リンクは DB の `private_settings`（キー `org_view_url`）**。読むのは `_ofusaViewUrl()`（DB の `private_setting_get(p_token, p_key)`＝ 入館証が要る・読めるキーは関数の中の一覧だけ）。iframe と［別タブで開く］が通る
   - ⚠️ リンクのトークンは前の公開リポジトリに残っているので、大房（O-Link）側で作り直したら `private_settings.org_view_url` を書き替える
 - 🔒 使っていない表（`apply_record_edits` / `apply_record_imports` / `apply_records` / `mail_templates_backup_20261221`）は RLS を有効にして公開キーの権限を外した（`apply_records` は毎日の `sync_apply_records` だけが使う）
-- 🖼 **写真の置き場 `photos` に入れられるのは顔写真（`avatar_<有効なユーザーid>.<png|jpg|jpeg|gif|webp>`）だけ・画像だけ・2MBまで**（ポリシー `kmt_avatar_upload`。入れるのは `uploadMyAvatar()`）。使っていない `chat-files` は非公開
+- 🖼 **写真の置き場 `photos` に入れられるのは顔写真（`avatar_<有効なユーザーid>.<png|jpg|jpeg|gif|webp>`）だけ・画像だけ・2MBまで**（ポリシー `kmt_avatar_upload`＝新規／`kmt_avatar_update`＝上書き（`x-upsert`）。入れるのは `uploadMyAvatar()`）。⚠️ 名前は必ず `objects.name` と書く（2026/12/28 まで `users.name` とくらべていて、だれも顔写真を入れられなかった）。使っていない `chat-files` は非公開
 - ⚠️ **kmt.html に業務データ・共有トークンを埋め直さない**。リポジトリに置いていた確認用の画像（png）も消した＝ 画面の写しはリポジトリに置かない
 
 ### 🔒 社内の画面だけが使う表を閉じる計画（2026/12/25 洗い出し・まだ閉じていない）
