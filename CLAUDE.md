@@ -1602,7 +1602,10 @@ KMT → 大房の「📥 受信トレイ」に案件依頼を直接入れる仕�
   - 大房への連絡文は **`OFR_NOTICE_KINDS` の1箇所だけ**（受付・募集開始・応募・面接日・内定・見送り）＝ `openOfrNotice()`［文章をコピー］。LINE・メールに貼る（自動では送らない）
   - 社内で直して必須がそろったら `ofrSyncReady()` が ready_at を入れる（`saveJobProgress` / `saveJobSheet` のあと）
   - 社内から試しにリンクを出す＝［求人票・求人登録リンク ▾］→［大房からの人材紹介の依頼リンク］（`openOfrIssue()`）
-- まだ作っていないもの＝ 面接日の調整の画面・内定の引き継ぎ（第3弾）／大房向け進捗ページ（job_share_links）への同じ表示
+- 📊 **大房向け進捗ページ（`#jobshare=`）にも同じ段階を出す（第2弾）**＝ 段階を決めるのは DB の **`_job_ofusa_job_stage(job_progress)` の1箇所だけ**（need_info／preparing／recruiting／interview＝企業面接待ち・結果待ちの候補者がいる／offer＝内定の候補者がいる／decided／stopped）、止まっているかは **`_job_ofusa_stalled()`**。案シスの `_job_ofusa_status` も `job_share_list` もこの2つを通す。
+  `job_share_list` は求人ごとに `ofusa`（stage・stalled・staff・org_name・submitted_at・ready_at・recruit_at・missing）、ページに `ofusa_wait`（まだ入力されていない依頼＝ 会社・登録支援機関・大房の担当・日付だけ）を返す。
+  画面の言い方・色・次にやることは **`JSH_OFR_STAGES` の1箇所だけ**（一覧の印＝ `_jshOfrBadge()`／詳細の流れ＝ `_jshOfrDetailHtml()`／入力待ち＝ `_jshOfrWaitHtml()`／上のカード［大房からの依頼］＝ `JOB_SHARE_STEPS.ofusa`）
+- まだ作っていないもの＝ 面接日の調整の画面・内定の引き継ぎ（第3弾）
 
 ### 🤝 大房向け「KMT 求人進捗」（`#jobshare=<token>`・ログインなし・見るだけ）
 
