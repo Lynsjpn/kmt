@@ -3877,12 +3877,11 @@ KMT → 大房の「📥 受信トレイ」に案件依頼を直接入れる仕�
 - ② **2026/12/29 に社員32人ぶんのログイン用の箱（`auth.users`）を作った＝ `auth.users.id` は `public.users.id` と同じ**（ひも付けの列は持たない＝ ポリシーは `auth.uid()` をそのまま `users.id` とくらべる）
   - メールは架空の `<users.id>@staff.kmt.invalid`（実のメールは入れない＝ 何も送られない）、`app_metadata.kmt_staff=true`。パスワードは GoTrue が作った乱数のハッシュだけ＝ だれも知らない＝ **この箱だけではログインできない**
   - 作ったのは Edge Function `kmt-auth-setup`（1回だけ動かして、いまは何もしない＝ 410 を返す）
-  - ⚠️ **新しく社員を足したとき・消したときの箱はまだ自動で作らない・消さない**＝ ③ のログインの窓口で「箱が無ければ作る」・`admin_user_delete` で消す、を入れること
+  - 新しく足した社員の箱は ③ の窓口が作る／消した社員の箱は `admin_user_delete` が消す（2026/12/29。`app_metadata.kmt_staff` の箱だけ・入館証 `kmt_sessions` も一緒に消す）
 - ③ **2026/12/29（ver.20261229.1）＝ 入館証と Supabase のログイン（JWT）を取りかえる Edge Function `kmt-auth-session`**（verify_jwt なし・ヘッダー `x-kmt-token` を DB の `kmt_session_user` で確かめる＝ 暗証番号はここでは受け取らない）。
   箱が無ければここで作る（新しく足した社員）→ magiclink の hashed_token を中で verifyOtp して session を返す（メールは送らない）
   - 画面は **`_kmtAuthEnsure()` の1箇所だけ**（置き場所は localStorage の `KMT_AUTH_KEY`＝`kmt_auth_session`。期限の `KMT_AUTH_EARLY_SEC` 前に `/auth/v1/token?grant_type=refresh_token` で延ばす・`onLoginSuccess` と10分ごと）。入館証が変わる・消えると `_kmtTokenSet()` が捨てて取り直す
   - ⚠️ **いまは受け取るだけ＝ `_sbHeaders()` の Authorization は今までどおり公開キー**（JWT を付けると role が authenticated になり、いまの anon の権限が効かなくなるため）。切り替えは ④ のあと
-  - ⚠️ 社員を消したときの箱はまだ消さない（`admin_user_delete` に入れること。④ のポリシーは `users.is_active` も見るので、残っていても読めない）
 - ④ **2026/12/29（ver.20261229.2）＝ 通信の Authorization を JWT にした＝ 決めるのは `_sbBearer()` の1箇所だけ**（JWT が期限内〈60秒より先〉ならそれ、無ければ今までの公開キー。`KMT_AUTH_USE`＝false で全部公開キーに戻る）。
   通るのは `_sbFetchOne` / `sbFetchPage` / `_sbHeaders()`（rpc の5つ）＝ 送るのは **`_sbFetchAuth(url, init)` の1箇所**（JWT で 401 なら捨てて公開キーで1回送り直す）。顔写真の置き場・Realtime・外部ページ（ログイン前）は今までどおり公開キー
   - DB は調べたら `authenticated` に anon と同じ権限・ポリシーがもう付いていた（表132・関数113・置き場の3つ）＝ 権限は足していない
