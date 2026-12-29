@@ -3871,6 +3871,17 @@ KMT → 大房の「📥 受信トレイ」に案件依頼を直接入れる仕�
   - C 外のシステム（GAS＝ mail_inbox・workers ／ WordPress＝ candidates・job_progress・hp_* ／ 案シス ansys.gyosei-cambo.com＝ chat_rooms・chat_messages・workers）＝ 持ち主と相談してから
   - D Realtime（チャット）＝ 表を閉じると止まるので A と一緒に見直す
 
+### 🔑 Supabase のログインへの作り替え（ルート2 ／ 段階的に）
+
+- ① 新しい登録を止めた（Auth の設定で signup を無効。管理画面でユーザーが押した）
+- ② **2026/12/29 に社員32人ぶんのログイン用の箱（`auth.users`）を作った＝ `auth.users.id` は `public.users.id` と同じ**（ひも付けの列は持たない＝ ポリシーは `auth.uid()` をそのまま `users.id` とくらべる）
+  - メールは架空の `<users.id>@staff.kmt.invalid`（実のメールは入れない＝ 何も送られない）、`app_metadata.kmt_staff=true`。パスワードは GoTrue が作った乱数のハッシュだけ＝ だれも知らない＝ **この箱だけではログインできない**
+  - 作ったのは Edge Function `kmt-auth-setup`（1回だけ動かして、いまは何もしない＝ 410 を返す）
+  - ⚠️ **新しく社員を足したとき・消したときの箱はまだ自動で作らない・消さない**＝ ③ のログインの窓口で「箱が無ければ作る」・`admin_user_delete` で消す、を入れること
+- ③ まだ：暗証番号で確かめてから Supabase のログイン（JWT）を渡す Edge Function と、期限の更新
+- ④ まだ：表ごとに「`auth.uid()` が有効な社員」のポリシーを、いまの anon の権限と並べて足す
+- ⑤ まだ：画面が全部 ③ のログインに移ったら、anon の権限を少しずつ外す
+
 ### 🛡 XSS対策（2026/12/27）
 
 - **`esc()` は `"` も `&quot;` にする**＝ `title="${esc(x)}"` `value="…"` から抜け出せない。⚠️ **`'` は変えない**（`esc(x).replace(/'/g,"\\'")` と書いてある onclick があるため）
