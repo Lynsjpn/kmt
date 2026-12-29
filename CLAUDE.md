@@ -3883,7 +3883,11 @@ KMT → 大房の「📥 受信トレイ」に案件依頼を直接入れる仕�
   - 画面は **`_kmtAuthEnsure()` の1箇所だけ**（置き場所は localStorage の `KMT_AUTH_KEY`＝`kmt_auth_session`。期限の `KMT_AUTH_EARLY_SEC` 前に `/auth/v1/token?grant_type=refresh_token` で延ばす・`onLoginSuccess` と10分ごと）。入館証が変わる・消えると `_kmtTokenSet()` が捨てて取り直す
   - ⚠️ **いまは受け取るだけ＝ `_sbHeaders()` の Authorization は今までどおり公開キー**（JWT を付けると role が authenticated になり、いまの anon の権限が効かなくなるため）。切り替えは ④ のあと
   - ⚠️ 社員を消したときの箱はまだ消さない（`admin_user_delete` に入れること。④ のポリシーは `users.is_active` も見るので、残っていても読めない）
-- ④ まだ：表ごとに「`auth.uid()` が有効な社員」のポリシーを、いまの anon の権限と並べて足す
+- ④ **2026/12/29（ver.20261229.2）＝ 通信の Authorization を JWT にした＝ 決めるのは `_sbBearer()` の1箇所だけ**（JWT が期限内〈60秒より先〉ならそれ、無ければ今までの公開キー。`KMT_AUTH_USE`＝false で全部公開キーに戻る）。
+  通るのは `_sbFetchOne` / `sbFetchPage` / `_sbHeaders()`（rpc の5つ）＝ 送るのは **`_sbFetchAuth(url, init)` の1箇所**（JWT で 401 なら捨てて公開キーで1回送り直す）。顔写真の置き場・Realtime・外部ページ（ログイン前）は今までどおり公開キー
+  - DB は調べたら `authenticated` に anon と同じ権限・ポリシーがもう付いていた（表132・関数113・置き場の3つ）＝ 権限は足していない
+  - 有効な社員かを見る関数 **`_kmt_auth_staff()`**（auth.uid() が users.id で有効）を作った＝ ⑤ のポリシーで使う（いまはどこにも付けていない）
+  - ⚠️ 新しく表・関数を作るときは anon に付けた権限を **authenticated にも**付ける（付けないと JWT の人だけ読めない）
 - ⑤ まだ：画面が全部 ③ のログインに移ったら、anon の権限を少しずつ外す
 
 ### 🛡 XSS対策（2026/12/27）
